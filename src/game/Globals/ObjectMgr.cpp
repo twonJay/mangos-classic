@@ -2056,7 +2056,9 @@ void ObjectMgr::LoadCreatures()
         {
             AddCreatureToGrid(guid, &data);
 
-            if (sWorld.getConfig(CONFIG_BOOL_AUTOLOAD_ACTIVE) && cInfo && cInfo->ExtraFlags & CREATURE_EXTRA_FLAG_ACTIVE)
+            bool const activeTemplate = cInfo && (cInfo->ExtraFlags & CREATURE_EXTRA_FLAG_ACTIVE);
+            bool const activeSpawn = data.spawnTemplate && data.spawnTemplate->IsActive();
+            if (sWorld.getConfig(CONFIG_BOOL_AUTOLOAD_ACTIVE) && (activeTemplate || activeSpawn))
                 m_activeCreatures.emplace(data.mapid, guid);
             else if (sWorld.getConfig(CONFIG_BOOL_SPECIALS_ACTIVE) && cInfo && cInfo->IsLargeOrBiggerCreature())
                 m_largeCreatures.emplace(data.mapid, guid);
