@@ -19160,13 +19160,19 @@ void Player::UpdateTerainEnvironmentFlags(Map* m, float x, float y, float z)
     if (liquid_status.type_flags & (MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN))
         SetEnvironmentFlags(ENVIRONMENT_FLAG_IN_WATER, (res & (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER)));
 
-    // In magma: on, under, or slightly above surface level
-    if (liquid_status.type_flags & MAP_LIQUID_TYPE_MAGMA)
-        SetEnvironmentFlags(ENVIRONMENT_FLAG_IN_MAGMA, (res & (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER | LIQUID_MAP_WATER_WALK)));
+    // In magma / slime: feet on or under the surface. The band slightly above the
+    // surface (LIQUID_MAP_WATER_WALK) only counts while the player is actually held
+    // there by Water Walking or a hover effect (Levitate): someone standing on a rock
+    // or an object that pokes out of the lava is dry, as on the original servers
+    // (Twilight Artifact of "Release Them" sits in a Burning Steppes lava pool).
+    bool const heldOnSurface = HasAuraType(SPELL_AURA_WATER_WALK) || HasAuraType(SPELL_AURA_HOVER);
+    uint32 const burningStatus = (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER) | (heldOnSurface ? LIQUID_MAP_WATER_WALK : 0);
 
-    // In slime: on, under, or slightly above surface level
+    if (liquid_status.type_flags & MAP_LIQUID_TYPE_MAGMA)
+        SetEnvironmentFlags(ENVIRONMENT_FLAG_IN_MAGMA, (res & burningStatus));
+
     if (liquid_status.type_flags & MAP_LIQUID_TYPE_SLIME)
-        SetEnvironmentFlags(ENVIRONMENT_FLAG_IN_SLIME, (res & (LIQUID_MAP_UNDER_WATER | LIQUID_MAP_IN_WATER | LIQUID_MAP_WATER_WALK)));
+        SetEnvironmentFlags(ENVIRONMENT_FLAG_IN_SLIME, (res & burningStatus));
 
     // In deep water: on, under, above surface level
     SetEnvironmentFlags(ENVIRONMENT_FLAG_HIGH_SEA, (liquid_status.type_flags & MAP_LIQUID_TYPE_DEEP_WATER));
