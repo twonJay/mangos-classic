@@ -20,6 +20,8 @@
 #include "Server/DBCStores.h"
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Globals/ObjectMgr.h"
 #include "Spells/SpellMgr.h"
 #include "Log/Log.h"
@@ -552,6 +554,13 @@ void WorldSession::HandleCancelChanneling(WorldPacket& recv_data)
 void WorldSession::HandleSelfResOpcode(WorldPacket& /*recv_data*/)
 {
     DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "WORLD: CMSG_SELF_RES");                  // empty opcode
+
+    if (sHardcoreMgr.BlocksResurrection(_player))
+    {
+        _player->SetUInt32Value(PLAYER_SELF_RES_SPELL, 0);
+        sHardcoreMgr.SendPermanentDeathNotice(_player);
+        return;
+    }
 
     if (_player->GetUInt32Value(PLAYER_SELF_RES_SPELL))
     {

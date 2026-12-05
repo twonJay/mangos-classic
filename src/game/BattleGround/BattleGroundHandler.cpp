@@ -23,6 +23,8 @@
 #include "Entities/Player.h"
 #include "Globals/ObjectMgr.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Entities/Object.h"
 #include "Chat/Chat.h"
 #include "BattleGroundMgr.h"
@@ -118,6 +120,22 @@ void WorldSession::HandleBattlemasterJoinOpcode(WorldPacket& recv_data)
     // ignore if player is already in BG
     if (_player->InBattleGround())
         return;
+
+    if (sHardcoreMgr.BlocksResurrection(_player))
+    {
+        sHardcoreMgr.SendPermanentDeathNotice(_player);
+        return;
+    }
+
+    if (joinAsGroup)
+    {
+        std::string hcReason;
+        if (!sHardcoreMgr.CanQueueBattlegroundAsGroup(_player, hcReason))
+        {
+            ChatHandler(_player).SendSysMessage(hcReason.c_str());
+            return;
+        }
+    }
 
     Creature* unit = GetPlayer()->GetMap()->GetCreature(guid);
     if (!unit)

@@ -26,6 +26,8 @@
  */
 
 #include "Mails/Mail.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Server/WorldSession.h"
 #include "Log/Log.h"
 #include "World/World.h"
@@ -273,6 +275,15 @@ void MailDraft::SendReturnToSender(uint32 sender_acc, ObjectGuid sender_guid, Ob
  */
 void MailDraft::SendMailTo(MailReceiver const& receiver, MailSender const& sender, MailCheckMask checked, uint32 deliver_delay)
 {
+    // Self-Found: mail from another player (bots included) goes straight back to its sender
+    if (sender.GetMailMessageType() == MAIL_NORMAL && sender.GetSenderId() && sender.GetStationery() != MAIL_STATIONERY_GM
+        && !(checked & MAIL_CHECK_MASK_RETURNED) && sender.GetSenderId() != receiver.GetPlayerGuid().GetCounter()
+        && sHardcoreMgr.IsSelfFoundGuid(receiver.GetPlayerGuid().GetCounter()))
+    {
+        SendReturnToSender(0, receiver.GetPlayerGuid(), ObjectGuid(HIGHGUID_PLAYER, sender.GetSenderId()));
+        return;
+    }
+
     Player* pReceiver = receiver.GetPlayer();               // can be nullptr
 
     // a receiver given by guid only is looked up, also out of the world (loading screen): their mail list stays

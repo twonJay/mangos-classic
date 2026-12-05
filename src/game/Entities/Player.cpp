@@ -17,6 +17,8 @@
  */
 
 #include "Entities/Player.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Tools/Language.h"
 #include "Database/DatabaseEnv.h"
 #include "Log/Log.h"
@@ -1637,6 +1639,8 @@ void Player::SetDeathState(DeathState s)
 
     if (s == JUST_DIED && cur)
     {
+        sHardcoreMgr.OnPlayerDeath(this);
+
         // drunken state is cleared on death
         SetDrunkValue(0);
         // lost combo points at any target (targeted combo points clear in Unit::SetDeathState)
@@ -2060,6 +2064,21 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
         // If the map is not created, assume it is possible to enter it.
         // It will be created in the WorldPortAck.
         DungeonPersistentState* state = GetBoundInstanceSaveForSelfOrGroup(mapid);
+
+        // Hardcore / Self-Found: one dungeon per lockout period
+        if (MapEntry const* hcMapEntry = sMapStore.LookupEntry(mapid))
+        {
+            if (hcMapEntry->IsDungeon())
+            {
+                std::string hcReason;
+                if (!sHardcoreMgr.CanEnterDungeon(this, mapid, state ? state->GetInstanceId() : 0, hcReason))
+                {
+                    ChatHandler(this).SendSysMessage(hcReason.c_str());
+                    return false;
+                }
+            }
+        }
+
         Map* map = sMapMgr.FindMap(mapid, state ? state->GetInstanceId() : 0);
         if (!map || (nearOntoTransport && map == GetMap()) || map->CanEnter(this)) // the world reload onto a transport stays on the current map
         {
@@ -2800,6 +2819,12 @@ void Player::GiveLevel(uint32 level)
 {
     if (level == GetLevel())
         return;
+
+    struct HardcoreLevelNotify
+    {
+        Player* player;
+        ~HardcoreLevelNotify() { sHardcoreMgr.OnLevelChanged(player); }
+    } hardcoreLevelNotify{ this };
 
     uint32 plClass = getClass();
 
@@ -4313,6 +4338,7 @@ void Player::DeleteFromDB(ObjectGuid playerguid, uint32 accountId, bool updateRe
             // What other tables still keep of the character, so that nothing is left to name it
             CharacterDatabase.PExecute("DELETE FROM character_account_data WHERE guid = '%u'", lowguid);
             CharacterDatabase.PExecute("DELETE FROM character_stats WHERE guid = '%u'", lowguid);
+            sHardcoreMgr.OnCharacterDeleted(lowguid);
             CharacterDatabase.PExecute("DELETE FROM character_queststatus_weekly WHERE guid = '%u'", lowguid);
             CharacterDatabase.PExecute("DELETE FROM character_honor_cp WHERE guid = '%u'", lowguid);
             CharacterDatabase.PExecute("DELETE FROM character_forgotten_skills WHERE guid = '%u'", lowguid);
@@ -4433,6 +4459,12 @@ void Player::BuildPlayerRepop()
 
 void Player::ResurrectPlayer(float restore_percent, bool applySickness)
 {
+    if (sHardcoreMgr.BlocksResurrection(this))
+    {
+        sHardcoreMgr.SendPermanentDeathNotice(this);
+        return;
+    }
+
     SetDeathState(ALIVE);
 
     if (getRace() == RACE_NIGHTELF)
@@ -4498,6 +4530,12 @@ void Player::ResurrectPlayer(float restore_percent, bool applySickness)
 
 std::pair<bool, AreaTrigger const*> Player::CheckAndRevivePlayerOnDungeonEnter(MapEntry const* targetMapEntry, uint32 targetMapId)
 {
+    if (sHardcoreMgr.BlocksResurrection(this))
+    {
+        sHardcoreMgr.SendPermanentDeathNotice(this);
+        return { false, nullptr };
+    }
+
     AreaTrigger const* resultingAt = nullptr;
 
     uint32 corpseMapId = 0;
@@ -14115,6 +14153,8 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
 
     Object::_Create(guid.GetCounter(), guid.GetCounter(), 0, HIGHGUID_PLAYER);
 
+    sHardcoreMgr.OnLoad(this);
+
     if (!queryResult)
     {
         sLog.outError("%s not found in table `characters`, can't load. ", guid.GetString().c_str());
@@ -16571,7 +16611,9 @@ void Player::SendResetInstanceFailed(uint32 reason, uint32 MapId) const
 void Player::UpdatePvPFlagTimer(uint32 diff)
 {
     // Freeze flag timer while participating in PvP combat, in pvp enforced zone, in capture points, when carrying flag or on player preference
-    if (!pvpInfo.inPvPCombat && !pvpInfo.inPvPEnforcedArea && !pvpInfo.inPvPCapturePoint && !pvpInfo.isPvPFlagCarrier && !HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_PVP_DESIRED))
+    // a hostile or contested area does not hold a Hardcore character's flag
+    bool const enforcedArea = pvpInfo.inPvPEnforcedArea && !(IsHardcore() && !InBattleGround());
+    if (!pvpInfo.inPvPCombat && !enforcedArea && !pvpInfo.inPvPCapturePoint && !pvpInfo.isPvPFlagCarrier && !HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_PVP_DESIRED))
         pvpInfo.timerPvPRemaining -= std::min(pvpInfo.timerPvPRemaining, diff);
 
     // Timer tries to drop flag if all conditions are met and time has passed
@@ -17816,6 +17858,10 @@ void Player::UpdatePvP(bool state, bool overriding)
     }
     else
     {
+        // Hardcore characters are only flagged by their own /pvp (or by attacking a flagged enemy NPC, see HardcoreFlagForAttack)
+        if (IsHardcore() && !InBattleGround() && !HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_PVP_DESIRED))
+            return;
+
         // Updating into set state
         if (!IsPvP())
             SetPvP(state);
@@ -17823,6 +17869,13 @@ void Player::UpdatePvP(bool state, bool overriding)
         // Refresh timer
         pvpInfo.timerPvPRemaining = 300000;
     }
+}
+
+void Player::HardcoreFlagForAttack()
+{
+    if (!IsPvP())
+        SetPvP(true);
+    pvpInfo.timerPvPRemaining = 300000;
 }
 
 void Player::UpdatePvPContested(bool state, bool overriding)

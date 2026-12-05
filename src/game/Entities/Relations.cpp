@@ -403,6 +403,10 @@ bool Unit::CanAttack(const Unit* unit) const
             if (thisPlayer->GetUInt32Value(PLAYER_DUEL_TEAM) && unitPlayer->GetUInt32Value(PLAYER_DUEL_TEAM) && thisPlayer->GetGuidValue(PLAYER_DUEL_ARBITER) == unitPlayer->GetGuidValue(PLAYER_DUEL_ARBITER))
                 return true;
 
+            // Hardcore characters cannot attack or be attacked by players unless flagged (/pvp or attacking a guard)
+            if (thisPlayer->IsHardcorePvPProtected() || unitPlayer->IsHardcorePvPProtected())
+                return false;
+
             if (unitPlayer->IsPvP())
                 return true;
 
@@ -1264,6 +1268,10 @@ bool Unit::CanAttackServerside(Unit const* unit, bool ignoreFlagsSource, bool ig
 
             if (thisPlayer->GetUInt32Value(PLAYER_DUEL_TEAM) && unitPlayer->GetUInt32Value(PLAYER_DUEL_TEAM) && thisPlayer->GetGuidValue(PLAYER_DUEL_ARBITER) == unitPlayer->GetGuidValue(PLAYER_DUEL_ARBITER))
                 return true;
+
+            // Hardcore characters cannot attack or be attacked by players unless flagged (/pvp or attacking a guard)
+            if (thisPlayer->IsHardcorePvPProtected() || unitPlayer->IsHardcorePvPProtected())
+                return false;
 
             if (unitPlayer->IsPvP())
                 return true;

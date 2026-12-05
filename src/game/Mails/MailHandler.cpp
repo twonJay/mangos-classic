@@ -26,6 +26,8 @@
  */
 
 #include "Mails/Mail.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Tools/Language.h"
 #include "Log/Log.h"
 #include "Entities/ObjectGuid.h"
@@ -121,6 +123,14 @@ void WorldSession::HandleSendMail(WorldPacket& recv_data)
     if (pl->GetObjectGuid() == rc)
     {
         pl->SendMailResult(0, MAIL_SEND, MAIL_ERR_CANNOT_SEND_TO_SELF);
+        return;
+    }
+
+    if (sHardcoreMgr.IsEnabled() && !pl->IsGameMaster() && (pl->IsSelfFound() || sHardcoreMgr.IsSelfFoundGuid(rc.GetCounter())))
+    {
+        ChatHandler(pl).SendSysMessage(pl->IsSelfFound() ? "You are Self-Found and cannot send mail to other players."
+                                                         : "That character is Self-Found and cannot receive mail from other players.");
+        pl->SendMailResult(0, MAIL_SEND, MAIL_ERR_INTERNAL_ERROR);
         return;
     }
 
@@ -428,6 +438,10 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recv_data)
         return;
     }
 
+    // Hardcore sign-up: an item or gold from another player or the auction house is a gift
+    if ((m->messageType == MAIL_NORMAL && m->sender && m->stationery != MAIL_STATIONERY_GM) || m->messageType == MAIL_AUCTION)
+        sHardcoreMgr.Taint(pl, "mail");
+
     // prevent cheating with skip client money check
     if (pl->GetMoney() < m->COD)
     {
@@ -528,6 +542,10 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recv_data)
     }
 
     pl->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_OK);
+
+    // Hardcore sign-up: an item or gold from another player or the auction house is a gift
+    if ((m->messageType == MAIL_NORMAL && m->sender && m->stationery != MAIL_STATIONERY_GM) || m->messageType == MAIL_AUCTION)
+        sHardcoreMgr.Taint(pl, "mail");
 
     pl->ModifyMoney(m->money);
     m->money = 0;

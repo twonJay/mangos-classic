@@ -23,6 +23,7 @@ extern void AddSC_go_scripts();
 extern void AddSC_guards();
 extern void AddSC_item_scripts();
 extern void AddSC_npc_professions();
+extern void AddSC_npc_hardcore();
 extern void AddSC_npcs_special();
 extern void AddSC_spell_scripts();
 extern void AddSC_world_map_scripts();
@@ -228,6 +229,7 @@ void AddScripts()
     AddSC_guards();
     AddSC_item_scripts();
     AddSC_npc_professions();
+    AddSC_npc_hardcore();
     AddSC_npcs_special();
     AddSC_spell_scripts();
     AddSC_world_map_scripts();

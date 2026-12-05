@@ -17,6 +17,8 @@
  */
 
 #include "Entities/Unit.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Log/Log.h"
 #include "Server/Opcodes.h"
 #include "Server/WorldPacket.h"
@@ -1027,6 +1029,9 @@ uint32 Unit::DealDamage(Unit* dealer, Unit* victim, uint32 damage, CleanDamage c
 void Unit::Kill(Unit* killer, Unit* victim, DamageEffectType damagetype, SpellEntry const* spellInfo, bool durabilityLoss, bool duel_hasEnded)
 {
     DEBUG_FILTER_LOG(LOG_FILTER_DAMAGE, "DealDamage %s Killed %s", killer ? killer->GetGuidStr().c_str() : "", victim->GetGuidStr().c_str());
+
+    if (victim->IsPlayer())
+        sHardcoreMgr.NoteKiller(static_cast<Player*>(victim), killer);
 
     /*
     *  Preparation: Who gets credit for killing whom, invoke SpiritOfRedemtion?
@@ -7913,6 +7918,21 @@ void Unit::SetInCombatWithVictim(Unit* victim, bool touchOnly/* = false*/)
     // This is a wrapper for SetInCombatWith initially created to improve PvP timers responsiveness. Can be extended in the future for broader use.
     if (!victim)
         return;
+
+    // Hardcore: attacking a PvP-flagged NPC of the other faction (a guard) flags the attacker
+    if (victim->IsCreature() && victim->IsPvP() && !victim->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED))
+    {
+        if (Player* hcPlayer = GetBeneficiaryPlayer())
+        {
+            if (hcPlayer->IsHardcore() && !hcPlayer->InBattleGround())
+            {
+                FactionTemplateEntry const* victimFaction = victim->GetFactionTemplateEntry();
+                uint32 const enemyMask = hcPlayer->GetTeam() == ALLIANCE ? FACTION_GROUP_MASK_HORDE : FACTION_GROUP_MASK_ALLIANCE;
+                if (victimFaction && (victimFaction->factionGroupMask & enemyMask))
+                    hcPlayer->HardcoreFlagForAttack();
+            }
+        }
+    }
 
     // PvP combat participation pulse: refresh pvp timers on pvp combat (we are the aggressor)
     if (HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED))

@@ -375,6 +375,11 @@ class ChatHandler
         bool HandleGuildDeleteCommand(char* args);
 
         bool HandleHonorShow(char* args);
+        bool HandleHardcoreStatusCommand(char* args);
+        bool HandleHardcoreReviveCommand(char* args);
+        bool HandleHardcoreResetCommand(char* args);
+        bool HandleHardcoreSetCommand(char* args);
+        bool HandleHardcoreEligibleCommand(char* args);
         bool HandleHonorAddCommand(char* args);
         bool HandleHonorAddKillCommand(char* args);
         bool HandleHonorUpdateCommand(char* args);

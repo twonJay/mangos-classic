@@ -17,6 +17,8 @@
  */
 
 #include "Spells/Spell.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Database/DatabaseEnv.h"
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
@@ -4726,6 +4728,22 @@ Unit* Spell::GetPrefilledUnitTargetOrUnitTarget(SpellEffectIndex effIndex) const
 
 SpellCastResult Spell::CheckCast(bool strict)
 {
+    // Hardcore: no hearthstone / Astral Recall while invulnerable (Light of Elune excepted)
+    if (m_caster && m_caster->IsPlayer() && sHardcoreMgr.BlocksRecall(static_cast<Player*>(m_caster), m_spellInfo->Id))
+    {
+        ChatHandler(static_cast<Player*>(m_caster)).SendSysMessage("Hardcore: you cannot use that while invulnerable.");
+        return SPELL_FAILED_DONT_REPORT;
+    }
+
+    // Hardcore: a fallen character cannot be resurrected
+    if (Unit* hcTarget = m_targets.getUnitTarget())
+    {
+        if (hcTarget->IsPlayer() && sHardcoreMgr.BlocksResurrection(static_cast<Player*>(hcTarget)))
+            for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+                if (m_spellInfo->Effect[i] == SPELL_EFFECT_RESURRECT || m_spellInfo->Effect[i] == SPELL_EFFECT_RESURRECT_NEW)
+                    return SPELL_FAILED_BAD_TARGETS;
+    }
+
     // check cooldowns to prevent cheating (ignore passive spells, that client side visual only)
     Item* castItem = GetCastItem();
     if (!m_ignoreCooldowns && !m_spellInfo->HasAttribute(SPELL_ATTR_PASSIVE)

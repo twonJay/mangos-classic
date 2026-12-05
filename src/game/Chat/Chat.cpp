@@ -345,6 +345,17 @@ ChatCommand* ChatHandler::getCommandTable()
         { nullptr,          0,                  false, nullptr,                                        "", nullptr }
     };
 
+    static ChatCommand hardcoreCommandTable[] =
+    {
+        { "status",         SEC_PLAYER,         true,  &ChatHandler::HandleHardcoreStatusCommand,      "", nullptr },
+        { "revive",         SEC_GAMEMASTER,     true,  &ChatHandler::HandleHardcoreReviveCommand,      "", nullptr },
+        { "reset",          SEC_GAMEMASTER,     true,  &ChatHandler::HandleHardcoreResetCommand,       "", nullptr },
+        { "set",            SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleHardcoreSetCommand,         "", nullptr },
+        { "eligible",       SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleHardcoreEligibleCommand,    "", nullptr },
+        { "",               SEC_PLAYER,         false, &ChatHandler::HandleHardcoreStatusCommand,      "", nullptr },
+        { nullptr,          0,                  false, nullptr,                                        "", nullptr }
+    };
+
     static ChatCommand honorCommandTable[] =
     {
         { "add",            SEC_GAMEMASTER,     false, &ChatHandler::HandleHonorAddCommand,            "", nullptr },
@@ -926,6 +937,7 @@ ChatCommand* ChatHandler::getCommandTable()
         { "event",          SEC_GAMEMASTER,     false, nullptr,                                           "", eventCommandTable    },
         { "gm",             SEC_PLAYER,         true,  nullptr,                                           "", gmCommandTable       },
         { "honor",          SEC_GAMEMASTER,     false, nullptr,                                           "", honorCommandTable    },
+        { "hardcore",       SEC_PLAYER,         true,  nullptr,                                           "", hardcoreCommandTable },
         { "go",             SEC_MODERATOR,      false, nullptr,                                           "", goCommandTable       },
         { "gobject",        SEC_GAMEMASTER,     false, nullptr,                                           "", gobjectCommandTable  },
         { "guild",          SEC_GAMEMASTER,     true,  nullptr,                                           "", guildCommandTable    },

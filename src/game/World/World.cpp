@@ -77,6 +77,8 @@
 #include "RareSpawn/RareSpawnMgr.h"
 #include "ChestSpawn/ChestSpawnMgr.h"
 #include "NodeCompetition/NodeCompetitionMgr.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "ArenaBrawl/ArenaBrawlMgr.h"
 #include "FishingDerby/FishingDerbyMgr.h"
 
@@ -1448,6 +1450,9 @@ void World::SetInitialWorldSettings()
 
     sLog.outString("Initialize NodeCompetitionMgr...");
     sNodeCompetitionMgr.Initialize();
+
+    sLog.outString("Initialize HardcoreMgr...");
+    sHardcoreMgr.Initialize();
     sLog.outString();
 
     sLog.outString("Initialize ArenaBrawlMgr...");
@@ -1619,6 +1624,9 @@ void World::Update(uint32 diff)
 
     /// <li> Simulate competition for herb and ore nodes (bots barely gather)
     sNodeCompetitionMgr.Update(diff);
+
+    /// <li> Hardcore / Self-Found: group rules, bot deaths in hardcore groups
+    sHardcoreMgr.Update(diff);
 
     /// <li> Gurubashi Arena brawl (bot deployment when the treasure chest is contested)
     sArenaBrawlMgr.Update(diff);

@@ -2219,6 +2219,16 @@ class Player : public Unit
         // address "disconnected/bot"; without the module every session is a real one.
         bool isRealPlayer() const { return m_session && (m_session->GetRemoteAddress() != "disconnected/bot"); }
 
+        // Hardcore / Self-Found challenge state, mirrored from HardcoreMgr
+        void SetHardcoreState(uint8 mode, bool dead, bool giftWatch) { m_hardcoreMode = mode; m_hardcoreDead = dead; m_hardcoreGiftWatch = giftWatch; }
+        uint8 GetHardcoreMode() const { return m_hardcoreMode; }
+        bool IsHardcore() const { return (m_hardcoreMode & 0x01) != 0; }
+        bool IsSelfFound() const { return (m_hardcoreMode & 0x02) != 0; }
+        bool IsHardcoreDead() const { return m_hardcoreDead; }
+        bool IsHardcoreGiftWatched() const { return m_hardcoreGiftWatch; }
+        bool IsHardcorePvPProtected() const { return IsHardcore() && !IsPvP() && !InBattleGround(); }
+        void HardcoreFlagForAttack();
+
         void SendLootError(ObjectGuid guid, LootError error) const;
 
         void SetDeathPrevention(bool enable);
@@ -2405,6 +2415,10 @@ class Player : public Unit
         uint32 m_GuildIdInvited;
 
         PlayerMails m_mail;
+
+        uint8 m_hardcoreMode = 0;
+        bool m_hardcoreDead = false;
+        bool m_hardcoreGiftWatch = false;
         PlayerSpellMap m_spells;
 
         ActionButtonList m_actionButtons;

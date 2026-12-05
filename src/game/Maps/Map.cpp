@@ -17,6 +17,8 @@
  */
 
 #include "Maps/Map.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Maps/MapManager.h"
 #include "Entities/Player.h"
 #include "Grids/GridNotifiers.h"
@@ -1959,6 +1961,8 @@ bool DungeonMap::Add(Player* player)
 
     if (!CanEnter(player))
         return false;
+
+    sHardcoreMgr.OnEnterDungeon(player, this);
 
     // check for existing instance binds
     InstancePlayerBind* playerBind = player->GetBoundInstance(GetId());

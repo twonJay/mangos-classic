@@ -21,6 +21,8 @@
 #include "Server/WorldPacket.h"
 #include "Globals/SharedDefines.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Server/Opcodes.h"
 #include "Log/Log.h"
 #include "World/World.h"
@@ -485,6 +487,7 @@ void WorldSession::HandleCharCreateOpcode(WorldPacket& recv_data)
 
     // Player created, save it now
     pNewChar->SaveToDB();
+    sHardcoreMgr.OnCharacterCreated(pNewChar->GetGUIDLow());
     charcount += 1;
 
     LoginDatabase.PExecute("DELETE FROM realmcharacters WHERE acctid= '%u' AND realmid = '%u'", GetAccountId(), realmID);
@@ -803,6 +806,8 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder* holder)
         group->SendUpdateTo(pCurrChar);
 
     pCurrChar->SendInitialPacketsAfterAddToMap(false);
+
+    sHardcoreMgr.OnLogin(pCurrChar);
 
     static SqlStatementID updChars;
     static SqlStatementID updAccount;

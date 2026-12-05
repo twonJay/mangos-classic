@@ -19,6 +19,8 @@
 #include "Common.h"
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "World/World.h"
 #include "Globals/ObjectAccessor.h"
 #include "Log/Log.h"
@@ -472,6 +474,20 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         // execute trade: 2. store
         moveItems(myItems, hisItems);
 
+        // Hardcore sign-up: anything received in a trade is a gift
+        {
+            bool iReceive = his_trade->GetMoney() > 0 || his_spell, heReceives = my_trade->GetMoney() > 0 || my_spell;
+            for (int i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
+            {
+                iReceive = iReceive || hisItems[i];
+                heReceives = heReceives || myItems[i];
+            }
+            if (iReceive)
+                sHardcoreMgr.Taint(_player, "trade");
+            if (heReceives)
+                sHardcoreMgr.Taint(trader, "trade");
+        }
+
         // logging money
         if (sWorld.getConfig(CONFIG_BOOL_GM_LOG_TRADE))
         {
@@ -613,6 +629,17 @@ void WorldSession::HandleInitiateTradeOpcode(WorldPacket& recvPacket)
         info.Status = TRADE_STATUS_NO_TARGET;
         SendTradeStatus(info);
         return;
+    }
+
+    {
+        std::string hcReason;
+        if (pOther && sHardcoreMgr.BlocksTrade(GetPlayer(), pOther, hcReason))
+        {
+            ChatHandler(GetPlayer()).SendSysMessage(hcReason.c_str());
+            info.Status = TRADE_STATUS_TRADE_CANCELED;
+            SendTradeStatus(info);
+            return;
+        }
     }
 
     if (pOther == GetPlayer() || pOther->m_trade)

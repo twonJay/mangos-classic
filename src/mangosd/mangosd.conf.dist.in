@@ -1886,3 +1886,45 @@ FishingDerby.AnglerCatchMinSeconds = 15
 FishingDerby.AnglerCatchMaxSeconds = 30
 FishingDerby.MinActivePools = 25
 FishingDerby.PoolDrainRate = 0.35
+
+###################################################################################################
+# HARDCORE AND SELF-FOUND CHALLENGES (custom)
+#
+#    Hardcore.Enable
+#        Let new characters sign up for Hardcore and/or Self-Found at level 1 with the registrar
+#        in their starting zone. Only characters created while this is on can sign up, and only if
+#        they have never been given anything (trade, player mail, auction house, master loot).
+#        Turning it off makes every existing challenge inert (data is kept).
+#        Default: 0 (disable)
+#                 1 (enable)
+#
+#    Hardcore.MaxLevel
+#        At this level the grouping and dungeon limits lift (permadeath and Self-Found stay).
+#        Default: 60
+#
+#    Hardcore.EntranceRadius
+#        Yards around a dungeon entrance portal that count as "in the dungeon" for grouping, so
+#        players can form their group before walking in.
+#        Default: 60
+#
+#    Hardcore.SelfFoundGroupWindowMinutes
+#        How long a Self-Found character may stay grouped in the open world once it joins a group.
+#        Default: 30
+#
+#    Hardcore.SelfFoundGroupCooldownHours
+#        Wait after the window closes before the next window can start.
+#        Default: 24
+#
+#    Hardcore.DungeonLockoutHours
+#        Below Hardcore.MaxLevel a challenger may enter one dungeon (or raid) per this period,
+#        counted from the first entry. Walking back into the same run is allowed.
+#        Default: 24 (0 = no limit)
+#
+###################################################################################################
+
+Hardcore.Enable = 0
+Hardcore.MaxLevel = 60
+Hardcore.EntranceRadius = 60
+Hardcore.SelfFoundGroupWindowMinutes = 30
+Hardcore.SelfFoundGroupCooldownHours = 24
+Hardcore.DungeonLockoutHours = 24

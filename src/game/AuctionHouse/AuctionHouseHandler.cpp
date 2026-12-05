@@ -18,6 +18,8 @@
 
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Server/Opcodes.h"
 #include "Log/Log.h"
 #include "World/World.h"
@@ -224,6 +226,12 @@ AuctionHouseEntry const* WorldSession::GetCheckedAuctionHouseForAuctioneer(Objec
 // this void creates new auction and adds auction to some auctionhouse
 void WorldSession::HandleAuctionSellItem(WorldPacket& recv_data)
 {
+    if (sHardcoreMgr.IsEnabled() && _player->IsSelfFound())
+    {
+        ChatHandler(_player).SendSysMessage("You are Self-Found and cannot use the auction house.");
+        return;
+    }
+
     DEBUG_LOG("WORLD: HandleAuctionSellItem");
 
     ObjectGuid auctioneerGuid;
@@ -335,6 +343,13 @@ void WorldSession::HandleAuctionSellItem(WorldPacket& recv_data)
 // this function is called when client bids or buys out auction
 void WorldSession::HandleAuctionPlaceBid(WorldPacket& recv_data)
 {
+    if (sHardcoreMgr.IsEnabled() && _player->IsSelfFound())
+    {
+        ChatHandler(_player).SendSysMessage("You are Self-Found and cannot use the auction house.");
+        return;
+    }
+    sHardcoreMgr.Taint(_player, "auction house");
+
     DEBUG_LOG("WORLD: HandleAuctionPlaceBid");
 
     ObjectGuid auctioneerGuid;

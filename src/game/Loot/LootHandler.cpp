@@ -23,6 +23,8 @@
 #include "Globals/ObjectAccessor.h"
 #include "Entities/ObjectGuid.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Loot/LootMgr.h"
 #include "Entities/Object.h"
 #include "Groups/Group.h"
@@ -196,6 +198,9 @@ void WorldSession::HandleLootMasterGiveOpcode(WorldPacket& recv_data)
         sLog.outError("WorldSession::HandleLootMasterGiveOpcode> player %s is not the loot master!", _player->GetGuidStr().c_str());
         return;
     }
+
+    if (target != _player)
+        sHardcoreMgr.Taint(target, "master loot");
 
     if (!_player->IsInGroup(target) || !_player->IsInMap(target))
     {

@@ -22,6 +22,8 @@
 #include "Log/Log.h"
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "World/World.h"
 #include "Globals/ObjectMgr.h"
 #include "Globals/ObjectAccessor.h"
@@ -126,6 +128,15 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recv_data)
         return;
     }
 
+    {
+        std::string hcReason;
+        if (!sHardcoreMgr.CanGroup(initiator, recipient, hcReason))
+        {
+            ChatHandler(initiator).SendSysMessage(hcReason.c_str());
+            return;
+        }
+    }
+
     if (initiatorGroup)
     {
         // not have permissions for invite
@@ -198,6 +209,17 @@ void WorldSession::HandleGroupAcceptOpcode(WorldPacket& /*recv_data*/)
     // remove in from invites in any case
     group->RemoveInvite(GetPlayer());
 
+    if (Player* hcLeader = sObjectMgr.GetPlayer(group->GetLeaderGuid()))
+    {
+        std::string hcReason;
+        if (!sHardcoreMgr.CanGroup(hcLeader, GetPlayer(), hcReason))
+        {
+            ChatHandler(GetPlayer()).SendSysMessage(hcReason.c_str());
+            ChatHandler(hcLeader).SendSysMessage(hcReason.c_str());
+            return;
+        }
+    }
+
     /** error handling **/
     /********************/
 
@@ -224,6 +246,10 @@ void WorldSession::HandleGroupAcceptOpcode(WorldPacket& /*recv_data*/)
     // everything is fine, do it, PLAYER'S GROUP IS SET IN ADDMEMBER!!!
     if (!group->AddMember(GetPlayer()->GetObjectGuid(), GetPlayer()->GetName()))
         return;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        if (Player* member = ref->getSource())
+            sHardcoreMgr.OnGroupJoined(member);
 }
 
 void WorldSession::HandleGroupDeclineOpcode(WorldPacket& /*recv_data*/)

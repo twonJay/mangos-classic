@@ -31,6 +31,8 @@
 #include "Guilds/GuildMgr.h"
 #include "Globals/ObjectMgr.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Entities/UpdateData.h"
 #include "Chat/Chat.h"
 #include "AI/ScriptDevAI/ScriptDevAIMgr.h"
@@ -626,6 +628,12 @@ void WorldSession::HandleReclaimCorpseOpcode(WorldPacket& recv_data)
     if (!corpse->IsWithinDistInMap(GetPlayer(), CORPSE_RECLAIM_RADIUS, true))
         return;
 
+    if (sHardcoreMgr.BlocksResurrection(GetPlayer()))
+    {
+        sHardcoreMgr.SendPermanentDeathNotice(GetPlayer());
+        return;
+    }
+
     // resurrect
     GetPlayer()->ResurrectPlayer(GetPlayer()->InBattleGround() ? 1.0f : 0.5f);
 
@@ -653,6 +661,13 @@ void WorldSession::HandleResurrectResponseOpcode(WorldPacket& recv_data)
 
     if (!GetPlayer()->isRessurectRequestedBy(guid))
         return;
+
+    if (sHardcoreMgr.BlocksResurrection(GetPlayer()))
+    {
+        GetPlayer()->clearResurrectRequestData();
+        sHardcoreMgr.SendPermanentDeathNotice(GetPlayer());
+        return;
+    }
 
     GetPlayer()->ResurrectUsingRequestDataInit();                // will call spawncorpsebones
 }

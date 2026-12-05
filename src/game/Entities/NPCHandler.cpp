@@ -21,6 +21,8 @@
 #include "Database/DatabaseEnv.h"
 #include "Server/WorldPacket.h"
 #include "Server/WorldSession.h"
+#include "Hardcore/HardcoreMgr.h"
+#include "Chat/Chat.h"
 #include "Server/Opcodes.h"
 #include "Log/Log.h"
 #include "Globals/ObjectMgr.h"
@@ -407,6 +409,12 @@ void WorldSession::HandleSpiritHealerActivateOpcode(WorldPacket& recv_data)
     if (!unit)
     {
         DEBUG_LOG("WORLD: HandleSpiritHealerActivateOpcode - %s not found or you can't interact with him.", guid.GetString().c_str());
+        return;
+    }
+
+    if (sHardcoreMgr.BlocksResurrection(GetPlayer()))
+    {
+        sHardcoreMgr.SendPermanentDeathNotice(GetPlayer());
         return;
     }
 
