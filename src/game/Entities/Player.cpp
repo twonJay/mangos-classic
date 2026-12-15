@@ -9562,9 +9562,21 @@ InventoryResult Player::CanStoreItems(Item** pItems, int count) const
 }
 
 //////////////////////////////////////////////////////////////////////////
+// Classic content phases: random/alt bots never receive items from a phase that is not open yet
+bool Player::IsBotPhaseLockedItem(uint32 item) const
+{
+#ifdef ENABLE_PLAYERBOTS
+    if (m_playerbotAI && !m_playerbotAI->IsRealPlayer() && sObjectMgr.IsItemPhaseLocked(item))
+        return true;
+#endif
+    return false;
+}
+
 InventoryResult Player::CanEquipNewItem(uint8 slot, uint16& dest, uint32 item, bool swap) const
 {
     dest = 0;
+    if (IsBotPhaseLockedItem(item))
+        return EQUIP_ERR_ITEM_NOT_FOUND;
     Item* pItem = Item::CreateItem(item, 1, this);
     if (pItem)
     {

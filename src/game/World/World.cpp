@@ -1119,6 +1119,7 @@ void World::SetInitialWorldSettings()
     sLog.outString("Loading Game Event Data...");           // must be after sPoolMgr.LoadFromDB and quests to properly load pool events and quests for events
     sGameEventMgr.LoadFromDB();
     sLog.outString(">>> Game Event Data loaded");
+    sObjectMgr.LoadPhaseGating();
     sLog.outString();
 
     sLog.outString("Loading Dungeon Encounters...");

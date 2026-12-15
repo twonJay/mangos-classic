@@ -568,6 +568,13 @@ class ObjectMgr
             return mGameObjectForQuestSet.find(entry) != mGameObjectForQuestSet.end();
         }
 
+        // Classic content phases (my-content/world/0012_phase_gating.sql)
+        void LoadPhaseGating();
+        bool IsPhaseOpen(uint32 phase) const;
+        bool IsItemPhaseLocked(uint32 itemId) const;
+        bool IsSpellPhaseLocked(uint32 spellId) const;
+        std::vector<uint32> GetPhaseLockedSpells() const;
+
         GossipText const* GetGossipText(uint32 Text_ID) const;
 
         QuestgiverGreeting const* GetQuestgiverGreetingData(uint32 entry, uint32 type) const;
@@ -1237,6 +1244,9 @@ class ObjectMgr
 
         uint32 GetTypeFlagsFromStaticFlags(CreatureTypeFlags typeFlags, uint32 staticFlags1, uint32 staticFlags2, uint32 staticFlags3, uint32 staticFlags4) const;
     protected:
+        std::unordered_map<uint32, uint32> m_phaseLockedItems;   // item  -> phase that unlocks it
+        std::unordered_map<uint32, uint32> m_phaseLockedSpells;  // spell -> phase that unlocks it
+        std::unordered_map<uint32, time_t> m_phaseStart;         // phase -> start time of its game event
 
         // current locale settings
         uint8   m_Dbc2StorageLocaleIndex;

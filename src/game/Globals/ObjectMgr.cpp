@@ -10120,3 +10120,71 @@ bool DoDisplayText(WorldObject* source, int32 entry, Unit const* target, uint32 
     source->MonsterText(content, type, lang, target);
     return true;
 }
+
+// ---- Classic content phases ----------------------------------------------------------
+// phase_gate maps a phase number to the game event that opens it; a phase is open once its
+// event's start_time has passed. Locked items / spells are only enforced for bots here; the
+// world itself is gated through conditions and event-linked spawns.
+void ObjectMgr::LoadPhaseGating()
+{
+    m_phaseLockedItems.clear();
+    m_phaseLockedSpells.clear();
+    m_phaseStart.clear();
+
+    if (auto result = WorldDatabase.Query("SELECT g.phase, UNIX_TIMESTAMP(t.start_time) FROM phase_gate g JOIN game_event_time t ON t.entry = g.event"))
+    {
+        do
+        {
+            Field* f = result->Fetch();
+            m_phaseStart[f[0].GetUInt32()] = time_t(f[1].GetUInt64());
+        }
+        while (result->NextRow());
+    }
+    if (auto result = WorldDatabase.Query("SELECT item, phase FROM phase_locked_item"))
+    {
+        do
+        {
+            Field* f = result->Fetch();
+            m_phaseLockedItems[f[0].GetUInt32()] = f[1].GetUInt32();
+        }
+        while (result->NextRow());
+    }
+    if (auto result = WorldDatabase.Query("SELECT spell, phase FROM phase_locked_spell"))
+    {
+        do
+        {
+            Field* f = result->Fetch();
+            m_phaseLockedSpells[f[0].GetUInt32()] = f[1].GetUInt32();
+        }
+        while (result->NextRow());
+    }
+    sLog.outString(">> Loaded phase gating: %u phases, %u locked items, %u locked spells",
+                   uint32(m_phaseStart.size()), uint32(m_phaseLockedItems.size()), uint32(m_phaseLockedSpells.size()));
+}
+
+bool ObjectMgr::IsPhaseOpen(uint32 phase) const
+{
+    auto itr = m_phaseStart.find(phase);
+    return itr == m_phaseStart.end() || time(nullptr) >= itr->second;
+}
+
+bool ObjectMgr::IsItemPhaseLocked(uint32 itemId) const
+{
+    auto itr = m_phaseLockedItems.find(itemId);
+    return itr != m_phaseLockedItems.end() && !IsPhaseOpen(itr->second);
+}
+
+bool ObjectMgr::IsSpellPhaseLocked(uint32 spellId) const
+{
+    auto itr = m_phaseLockedSpells.find(spellId);
+    return itr != m_phaseLockedSpells.end() && !IsPhaseOpen(itr->second);
+}
+
+std::vector<uint32> ObjectMgr::GetPhaseLockedSpells() const
+{
+    std::vector<uint32> out;
+    for (auto const& itr : m_phaseLockedSpells)
+        if (!IsPhaseOpen(itr.second))
+            out.push_back(itr.first);
+    return out;
+}
